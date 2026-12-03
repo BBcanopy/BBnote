@@ -2090,16 +2090,22 @@ test.describe("scratch overlay", () => {
     }
 
     // The hidden panel shares the note text. Editing on one side of the breakpoint must not leave the other collapsed.
+    const desktopTextarea = desktopPanel.getByPlaceholder("Write in Markdown");
+    const heightBeforeEdit = await desktopTextarea.evaluate((textarea) => textarea.clientHeight);
     await zoomBrowser(2);
     await expect(page.getByTestId("editor-panel-mobile")).toBeVisible();
-    await activeEditorTextarea(page).fill(wrappingText + "\nMore text added while zoomed in.".repeat(60));
+    const editedText = wrappingText + "\nMore text added while zoomed in.".repeat(60);
+    await activeEditorTextarea(page).fill(editedText);
     await zoomBrowser(1);
-    await expect(page.getByTestId("editor-panel-desktop")).toBeVisible();
     await expect
       .poll(() =>
-        activeEditorTextarea(page).evaluate((element) => element.scrollHeight <= element.clientHeight && element.clientHeight > 1500)
+        desktopTextarea.evaluate((textarea, previousHeight) => ({
+          grew: textarea.clientHeight > previousHeight,
+          clippedPixels: textarea.scrollHeight - textarea.clientHeight
+        }), heightBeforeEdit)
       )
-      .toBe(true);
+      .toEqual({ grew: true, clippedPixels: 0 });
+    await expect(desktopTextarea).toHaveValue(editedText);
 
     await cdp.send("Emulation.clearDeviceMetricsOverride");
   });

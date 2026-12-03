@@ -271,11 +271,28 @@ export function ScratchStage(props: {
       return;
     }
 
-    textarea.style.height = "0px";
-    textarea.style.height = `${textarea.scrollHeight}px`;
-    // Grow the scrollable area in this same frame rather than waiting for the resize observer.
-    setStageHeight(stageRef.current?.offsetHeight ?? 0);
+    const fitTextarea = () => {
+      textarea.style.height = "0px";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+      setStageHeight(stageRef.current?.offsetHeight ?? 0);
+    };
+
+    let visibilityObserver: ResizeObserver | undefined;
+    if (textarea.offsetWidth === 0) {
+      // Measure again when the panel reappears, even if its viewport returns to the same width.
+      visibilityObserver = new ResizeObserver((_entries, observer) => {
+        if (textarea.offsetWidth > 0) {
+          observer.disconnect();
+          fitTextarea();
+        }
+      });
+      visibilityObserver.observe(textarea);
+    } else {
+      fitTextarea();
+    }
+
     return () => {
+      visibilityObserver?.disconnect();
       textarea.style.height = "";
     };
   }, [active, contentKey, enabled, layoutWidth, textareaRef, viewport.width]);
@@ -295,7 +312,6 @@ export function ScratchStage(props: {
       return;
     }
 
-    // A hidden panel measures zero, which also makes the textarea fit itself again when the panel returns.
     const measure = () => {
       setViewport({ width: viewportElement.clientWidth, height: viewportElement.clientHeight });
       setStageHeight(stageElement.offsetHeight);
