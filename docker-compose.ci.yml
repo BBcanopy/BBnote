@@ -1,5 +1,9 @@
 services:
   web:
+    # Chromium upgrades the bare hostname "web" to HTTPS via HSTS.
+    networks:
+      default:
+        aliases: [web.test]
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -14,7 +18,7 @@ services:
     env_file:
       - .env
     environment:
-      APP_BASE_URL: http://web
+      APP_BASE_URL: http://web.test
       OIDC_ISSUER_URL: https://issuer.example.com
       BBNOTE_TEST_AUTH_ENABLED: "true"
     volumes:
@@ -31,7 +35,7 @@ services:
       - web
       - server
     environment:
-      PLAYWRIGHT_BASE_URL: http://web
+      PLAYWRIGHT_BASE_URL: http://web.test
 
 volumes:
   bbnote-ci-db:
